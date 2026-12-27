@@ -133,13 +133,19 @@ export function leanCode(body, base, items, caption, shownDeclsOnly = false) {
     else if (/^\d/.test(tok)) cls = "wr-nu";
     else if (KEYWORDS.has(tok)) cls = "wr-kw";
     if (it && it.e - it.s === Buffer.byteLength(tok) && cls !== "wr-cm") {
+      const link = shownDeclsOnly && it.link.startsWith("#decl-") && !shown.has(it.name) ? "" : it.link;
       const props = {
         className: ["wr-h", `wr-${it.kind}`, ...(it.decl ? ["wr-decl"] : []), ...(cls ? [cls] : [])],
-        dataK: it.kind, dataN: it.name, dataT: it.type, dataD: it.doc,
-        dataL: shownDeclsOnly && it.link.startsWith("#decl-") && !shown.has(it.name) ? "" : it.link,
+        dataK: it.kind, dataN: it.name, dataT: it.type, dataD: it.doc, dataL: link,
       };
       if (it.decl) props.id = `decl-${it.name}`;
-      push(el("span", props, [text(tok)]));
+      // A name with a target is a real link (so it survives in the PDF and works without the page script); a
+      // declaration is not linked to itself.
+      if (link && !it.decl) {
+        props.href = link;
+        if (!link.startsWith("#")) { props.target = "_blank"; props.rel = "noopener noreferrer"; }
+        push(el("a", props, [text(tok)]));
+      } else push(el("span", props, [text(tok)]));
     } else push(cls ? el("span", { className: [cls] }, [text(tok)]) : text(tok));
   }
   if (kids.at(-1)?.type === "text") kids.at(-1).value = kids.at(-1).value.replace(/\s+$/, "");

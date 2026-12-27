@@ -3,14 +3,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const CACHE = path.join(process.cwd(), ".cache", "write-research");
+export const CACHE = path.join(process.cwd(), ".cache", "labnote");
 export const readHere = (f) => fs.readFileSync(path.join(HERE, f), "utf8");
 // A path in a note: relative to the note's directory, or absolute. URLs are not supported yet.
 export const resolvePath = (p, baseDir) => {
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(p)) throw new Error(`URL sources are not supported yet: ${p}`);
   return path.resolve(baseDir, p);
 };
-export const warn = (page, msg) => console.warn(`[write-research] ${page}: ${msg}`);
+export const warn = (page, msg) => console.warn(`[labnote] ${page}: ${msg}`);
 
 // hast helpers
 export const text = (value) => ({ type: "text", value });

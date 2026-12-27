@@ -81,12 +81,6 @@
     if (h) show(h, leanHtml(data(h)));
   });
   document.addEventListener("mouseout", (e) => { if (e.target.closest?.(".wr-h")) hide(); });
-  document.addEventListener("click", (e) => {
-    const h = e.target.closest?.(".wr-h.wr-const");
-    const l = h?.dataset.l;
-    if (!l) return;
-    if (l.startsWith("#")) { history.pushState(null, "", l); revealHash(); } else window.open(l, "_blank", "noopener");
-  });
 
   // ---------- generator widget ----------
   function mountGenerator(el) {
@@ -210,29 +204,18 @@
     }
   }
 
-  // ---------- dark-mode toggle ----------
-  // Quartz's own toggle lives in a sidebar, which the "minimal" frame does not render. This one sits in the
-  // top-right corner of the page column. It sets the same attribute and storage key as Quartz's darkmode plugin.
-  function initThemeToggle() {
-    const col = $('.page[data-frame="minimal"] .center.minimal');
-    if (!col || $(".wr-theme-toggle", col)) return;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "wr-theme-toggle";
-    b.setAttribute("aria-label", "Toggle dark mode");
-    b.innerHTML =
-      '<svg class="wr-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' +
-      '<svg class="wr-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-    b.addEventListener("click", () => {
-      const next = document.documentElement.getAttribute("saved-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("saved-theme", next);
-      try { localStorage.setItem("theme", next); } catch {}
-      document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: next } }));
-    });
-    col.prepend(b);
-  }
+  // Printing always uses the light theme, whatever the page is showing.
+  let themeBeforePrint = null;
+  addEventListener("beforeprint", () => {
+    themeBeforePrint = document.documentElement.getAttribute("saved-theme");
+    document.documentElement.setAttribute("saved-theme", "light");
+  });
+  addEventListener("afterprint", () => {
+    if (themeBeforePrint) document.documentElement.setAttribute("saved-theme", themeBeforePrint);
+    themeBeforePrint = null;
+  });
 
-  const init = () => { initTabs(); initWidgets(); initThemeToggle(); };
+  const init = () => { initTabs(); initWidgets(); };
   document.addEventListener("nav", init);
   if (document.readyState !== "loading") init(); else document.addEventListener("DOMContentLoaded", init);
 })();

@@ -1,10 +1,11 @@
-// write-research: MyST-style directives for Quartz. See SPEC.md.
+// labnote: MyST-style directives for Quartz. See SPEC.md.
 //   {tab-set}/{tab-item}, {code-cell} (build-time Python), {lean}, {widget}, {include} (.tex)
 import fs from "node:fs";
 import path from "node:path";
 import { block, container, el, readHere, resolvePath, slugify, text, warn } from "./common.js";
 import { configureLean, elaborate, leanCode, leanFile } from "./lean.js";
 import { codeDiv, pythonCell, runPython } from "./python.js";
+import { printPdfs } from "./pdf.js";
 import { texBlock } from "./tex.js";
 import { MARKER, decodeMarker, scanDirectives } from "./scan.js";
 
@@ -109,7 +110,7 @@ function buildContainer(page, spec, kids) {
     return container("div", { className: ["wr-tabs"] }, [
       container("div", { className: ["wr-tab-bar"], role: "tablist" }, buttons),
       ...items.map((t, i) =>
-        container("section", { className: ["wr-tab-panel"], dataTab: slug(t), id: `tab-${n}-${slug(t)}`, hidden: i !== sel }, t.children),
+        container("section", { className: ["wr-tab-panel"], dataTab: slug(t), dataTitle: t.title, id: `tab-${n}-${slug(t)}`, hidden: i !== sel }, t.children),
       ),
     ]);
   }
@@ -157,10 +158,38 @@ function transform(tree, file, ctx) {
   for (const n of tree.children) if (n.type === "wrTabItem") warn(name, "{tab-item} outside {tab-set} was ignored");
 }
 
-export default function WriteResearch(options) {
+// ---------- PDF export (option `pdf: true`) ----------
+// Quartz writes every page before the other emitters run, so the HTML is on disk when this runs.
+// While serving, printing is queued in the background so saving a note does not wait for it.
+let queue = Promise.resolve();
+function pdfEmitter(options) {
+  const pagesOf = (content) =>
+    content.map(([, file]) => file.data).filter((d) => d.slug && typeof d.filePath === "string" && d.filePath.endsWith(".md")).map((d) => d.slug);
+  // Where the published site lives: the pdfBaseUrl option, else Quartz's configuration.baseUrl (a host and path, no scheme).
+  const siteBase = (ctx) => {
+    const u = options?.pdfBaseUrl ?? ctx.cfg?.configuration?.baseUrl;
+    if (!u) return undefined;
+    const url = /^https?:\/\//.test(u) ? u : `${/^(localhost|127\.)/.test(u) ? "http" : "https"}://${u}`;
+    return url.endsWith("/") ? url : `${url}/`;
+  };
+  const print = async (ctx, content) => {
+    if (!options?.pdf) return [];
+    return (await printPdfs(ctx.argv.output, pagesOf(content), options, siteBase(ctx))).map((f) => path.relative(ctx.argv.output, f));
+  };
+  return {
+    async emit(ctx, content) {
+      if (!options?.pdf) return [];
+      if (!ctx.argv.serve) return print(ctx, content);
+      queue = queue.then(() => print(ctx, content)).then((f) => console.log(`[labnote] PDF: ${f.join(", ")}`), (e) => console.error(`[labnote] ${e.message}`));
+      return [];
+    },
+  };
+}
+
+export default function LabNote(options) {
   configureLean(options);
   return {
-    name: "WriteResearch",
+    name: "LabNote",
     textTransform(_ctx, src) {
       return scanDirectives(src);
     },
@@ -173,5 +202,6 @@ export default function WriteResearch(options) {
         js: [{ loadTime: "afterDOMReady", contentType: "inline", script: CLIENT }],
       };
     },
+    ...pdfEmitter(options),
   };
 }

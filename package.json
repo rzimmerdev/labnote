@@ -1,5 +1,5 @@
 {
-  "name": "write-research",
+  "name": "labnote",
   "version": "0.1.0",
   "description": "Quartz plugin: MyST-style directives for research notes (tabs, build-time Python, Lean with hovers, LaTeX includes, widgets).",
   "type": "module",
@@ -7,6 +7,12 @@
   "exports": {
     ".": {
       "import": "./index.js"
+    },
+    "./components": {
+      "import": "./components.js"
+    },
+    "./frames": {
+      "import": "./frames.js"
     }
   },
   "files": [
@@ -19,16 +25,33 @@
   ],
   "dependencies": {
     "hast-util-from-html": "^2.0.3",
+    "preact": "^10.29.8",
     "yaml": "^2.9.0"
   },
   "quartz": {
-    "name": "write-research",
-    "displayName": "write-research",
-    "category": "transformer",
+    "name": "labnote",
+    "displayName": "labnote",
+    "category": [
+      "transformer",
+      "emitter",
+      "component"
+    ],
     "version": "0.1.0",
     "quartzVersion": ">=5.0.0",
     "defaultOrder": 35,
     "defaultEnabled": true,
-    "defaultOptions": {}
+    "defaultOptions": {},
+    "components": {
+      "PdfButton": {
+        "displayName": "PDF button",
+        "defaultPosition": "beforeBody",
+        "defaultPriority": 10
+      }
+    },
+    "frames": {
+      "LabnoteFrame": {
+        "exportName": "LabnoteFrame"
+      }
+    }
   }
 }

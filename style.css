@@ -24,6 +24,11 @@
 .wr-h.wr-var { font-style: italic; }
 .wr-h.wr-tactic { color: var(--wr-accent); font-weight: 600; }
 .wr-h.wr-decl { font-weight: 700; }
+/* A linked name is an <a>; keep it looking like code, not like Quartz's page links. */
+.wr-code a.wr-h { text-decoration: none; font-weight: inherit; background: none; padding: 0; line-height: inherit; }
+.wr-code a.wr-h:not(.wr-kw):not(.wr-st):not(.wr-nu):not(.wr-tactic) { color: inherit; }
+.wr-code a.wr-h .external-icon { display: none; }
+.wr-code a.wr-h:hover { background: color-mix(in srgb, var(--wr-accent) 16%, transparent); }
 .wr-flash { animation: wr-flash 1.6s ease-out; }
 @keyframes wr-flash { from { background: color-mix(in srgb, var(--wr-accent2) 35%, transparent); } }
 .wr-src { margin: 1rem 0; }
@@ -97,17 +102,29 @@
 .wr-tex table { margin: 0; }
 .wr-tex table[class*="equation"] td, .wr-tex table[class*="eqnarray"] td, .wr-tex table[class*="displaylines"] td { border: 0; padding: 0; }
 
-/* Quartz "minimal" frame renders only the page body; give it a readable centered column. */
-html .page[data-frame="minimal"] > #quartz-body .center.minimal {
-  box-sizing: border-box; width: 100%; min-width: 0; max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem;
-  position: relative;
+/* The page frame and the PDF button live in frames.js and components.js. */
+
+/* ---------- print / PDF ---------- */
+@page { size: A4; margin: 16mm 14mm; }
+@media print {
+  /* white paper: no page tint, and the code blocks lose their grey fill (they keep their border and accent bar) */
+  html, body, #quartz-root, #quartz-body, .page, .center.labnote { background: #fff !important; }
+  .wr-code, .wr-src-cap, .wr-out, .wr-out-text { background: transparent !important; }
+  .wr-tab-bar, #wr-tip, .gen-btns, .gen-list, .gen-status { display: none !important; }
+  /* the document only: no sidebars (site title, search, explorer, backlinks), breadcrumbs, date line, or link highlight boxes */
+  .sidebar, .breadcrumb-container, .content-meta, .page-header .popover-hint:empty { display: none !important; }
+  a.internal { background: transparent !important; }
+  html .page[data-frame="labnote"] > #quartz-body .center.labnote { max-width: none; padding: 0; }
+  /* every tab is printed, each under its title */
+  .wr-tab-panel[hidden] { display: block !important; }
+  .wr-tab-panel { padding-top: 0; }
+  .wr-tab-panel::before {
+    content: attr(data-title); display: block; margin: 1.6rem 0 .6rem; padding-bottom: .2rem;
+    border-bottom: 1px solid var(--wr-line); font-size: 1.3em; font-weight: 700;
+  }
+  .wr-code, .wr-out, .wr-src, .callout, .wr-tex, .gen canvas { break-inside: avoid; }
+  .wr-code, .wr-out-text { white-space: pre-wrap; overflow: visible; }
+  .wr-tex { overflow: visible; }
+  .gen { grid-template-columns: 1fr; }
+  .gen canvas { max-width: 100%; aspect-ratio: 16 / 9; }
 }
-.wr-theme-toggle {
-  position: absolute; top: 4.4rem; right: 1.25rem; display: flex; align-items: center; justify-content: center;
-  width: 2.2rem; height: 2.2rem; padding: 0; border: 1px solid var(--wr-line); border-radius: 50%;
-  background: none; color: var(--wr-muted); cursor: pointer;
-}
-.wr-theme-toggle:hover { color: var(--wr-fg); border-color: var(--wr-muted); }
-.wr-theme-toggle .wr-sun { display: none; }
-:root[saved-theme="dark"] .wr-theme-toggle .wr-sun { display: block; }
-:root[saved-theme="dark"] .wr-theme-toggle .wr-moon { display: none; }

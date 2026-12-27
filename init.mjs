@@ -45,10 +45,10 @@ execFileSync("cp", ["-a", "--reflink=auto", path.join(template, "node_modules"),
 
 // 2. The plugin, linked (not copied).
 fs.mkdirSync(path.join(dest, "plugins"));
-fs.symlinkSync(pluginDir, path.join(dest, "plugins", "write-research"), "dir");
+fs.symlinkSync(pluginDir, path.join(dest, "plugins", "labnote"), "dir");
 
-// 3. Minimal configuration: the "minimal" page frame (page body only, no sidebars) and none of the
-//    components that frame never shows.
+// 3. Configuration: the "labnote" page frame (one centered column, no sidebars) with a toolbar row above the page
+//    (`beforeBody`) holding the PDF button and Quartz's own dark-mode toggle. Components the frame never shows are off.
 const config = YAML.parse(fs.readFileSync(path.join(template, "quartz.config.yaml"), "utf8"));
 config.configuration.pageTitle = title;
 const unused = [
@@ -56,7 +56,12 @@ const unused = [
   "content-meta", "spacer", "tag-list", "table-of-contents", "article-title", "folder-page", "tag-page", "content-index",
 ].map((n) => `@quartz-community/${n}`);
 for (const p of config.plugins) if (unused.includes(p.source)) p.enabled = false;
-// The darkmode plugin stays enabled for its theme handling; its sidebar button is replaced by this plugin's toggle.
+// note-properties also strips the frontmatter from the page, so it stays on; only its toolbar box is dropped.
+delete config.plugins.find((p) => p.source === "@quartz-community/note-properties").layout;
+
+const darkmode = config.plugins.find((p) => p.source === "@quartz-community/darkmode");
+darkmode.enabled = true;
+darkmode.layout = { position: "beforeBody", priority: 20 };
 
 // Fonts: a Charter-based serif and the system monospace, nothing loaded from Google.
 const serif = '"Charter", "Iowan Old Style", "Palatino Linotype", Georgia, serif';
@@ -65,7 +70,13 @@ config.configuration.theme.fontOrigin = "local";
 const fonts = config.plugins.find((p) => p.source === "@quartz-community/quartz-fonts");
 fonts.enabled = true;
 fonts.options = { fontOrigin: "local", body: serif, header: serif, code: mono };
-config.layout.byPageType.content = { template: "minimal" };
+
+// This plugin: PDF export at build time (headless Chromium prints each page) and its download button in the toolbar.
+const plugin = config.plugins.find((p) => /\/plugins\/(write-research|labnote)$/.test(String(p.source)));
+plugin.source = "./plugins/labnote";
+plugin.options = { ...plugin.options, pdf: true };
+plugin.layout = { position: "beforeBody", priority: 10 };
+config.layout.byPageType.content = { template: "labnote" };
 fs.writeFileSync(path.join(dest, "quartz.config.yaml"), YAML.stringify(config));
 
 // 4. Content and housekeeping.

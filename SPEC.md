@@ -1,4 +1,4 @@
-# write-research directive spec
+# labnote directive spec
 
 Notes are plain `.md` files. Blocks that go beyond markdown use **MyST directive syntax**, so the same
 file means the same thing in Quartz (this plugin) and in mystmd (a matching plugin, later).
@@ -25,7 +25,7 @@ body…
 - Not supported: YAML options (`---` block). A directive must start at column 0 at the top level of the page;
   inside a list or blockquote it is not recognized and stays as plain text.
 - **Unknown directive, unknown option, unsupported tag or language: never silent.** The build prints
-  `[write-research] <page>: …` and the page shows the directive as a visible "unsupported" block.
+  `[labnote] <page>: …` and the page shows the directive as a visible "unsupported" block.
 - A directive that cannot work (missing required argument or option, bad anchor, Lean error,
   Python exception, unterminated fence) fails the build with the page name.
 
